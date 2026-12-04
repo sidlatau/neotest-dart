@@ -825,6 +825,110 @@ test('adapter uses positional program for flutter debug adapter', function()
   end
 end)
 
+test('adapter runs tests from the package root in a monorepo', function()
+  reset_modules({
+    'neotest.async',
+    'plenary.path',
+    'neotest.lib',
+    'neotest-dart.utils',
+    'neotest-dart.parser',
+    'neotest-dart.lsp_outline_parser',
+    'neotest-dart',
+    'dap',
+  })
+
+  local monorepo = vim.fn.tempname()
+  local package_root = monorepo .. '/packages/core'
+  local test_file = package_root .. '/test/foo_test.dart'
+  local fvm_flutter = monorepo .. '/.fvm/flutter_sdk/bin/flutter'
+  vim.fn.mkdir(package_root .. '/test', 'p')
+  vim.fn.mkdir(vim.fs.dirname(fvm_flutter), 'p')
+  vim.fn.writefile({}, monorepo .. '/melos.yaml')
+  vim.fn.writefile({}, package_root .. '/pubspec.yaml')
+  vim.fn.writefile({}, test_file)
+  vim.fn.writefile({}, fvm_flutter)
+
+  local registered_adapter
+  package.preload['neotest.async'] = function()
+    return {
+      fn = {
+        tempname = function()
+          return '/tmp/neotest-dart-results'
+        end,
+      },
+    }
+  end
+  package.preload['plenary.path'] = function()
+    return { path = { sep = '/' } }
+  end
+  package.preload['neotest.lib'] = function()
+    return {
+      files = {
+        match_root_pattern = function()
+          return function() end
+        end,
+      },
+    }
+  end
+  package.preload['neotest-dart.parser'] = function()
+    return {}
+  end
+  package.preload['neotest-dart.lsp_outline_parser'] = function()
+    return {}
+  end
+  package.preload['dap'] = function()
+    return {
+      adapters = setmetatable({}, {
+        __newindex = function(_, key, value)
+          if key == 'dart_test' then
+            registered_adapter = value
+          end
+        end,
+      }),
+    }
+  end
+
+  local original_create_autocmd = vim.api.nvim_create_autocmd
+  vim.api.nvim_create_autocmd = function() end
+
+  local ok, err = pcall(function()
+    local adapter = require('neotest-dart')
+    adapter({ command = 'fvm flutter', use_lsp = false })
+
+    local function build(position, strategy)
+      return adapter.build_spec({
+        tree = {
+          data = function()
+            return position
+          end,
+        },
+        strategy = strategy,
+      })
+    end
+
+    local test_position = {
+      type = 'test',
+      id = test_file .. '::"works"',
+      path = test_file,
+      range = { 1, 0, 1, 4 },
+    }
+
+    assert_eq(build(test_position).cwd, package_root)
+    assert_eq(build({ type = 'dir', path = package_root }).cwd, package_root)
+    assert_eq(build({ type = 'dir', path = package_root .. '/test' }).cwd, package_root)
+
+    local dap_spec = build(test_position, 'dap')
+    assert_eq(dap_spec.cwd, package_root)
+    assert_eq(registered_adapter.command, vim.loop.fs_realpath(fvm_flutter))
+  end)
+
+  vim.api.nvim_create_autocmd = original_create_autocmd
+  vim.fn.delete(monorepo, 'rf')
+  if not ok then
+    error(err)
+  end
+end)
+
 if #failures > 0 then
   error(table.concat(failures, '\n\n'))
 end

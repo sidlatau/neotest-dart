@@ -46,12 +46,12 @@ local function uses_fvm(command_to_check)
   return vim.startswith(command_to_check, 'fvm ')
 end
 
-local function resolve_dap_command()
+local function resolve_dap_command(project_root)
   local dap_command = uses_flutter(command) and 'flutter' or 'dart'
 
   if uses_fvm(command) then
-    local dap_bin_symlink =
-      utils.join_path(vim.loop.cwd(), '.fvm', 'flutter_sdk', 'bin', dap_command)
+    local fvm_root = project_root and vim.fs.root(project_root, '.fvm') or vim.loop.cwd()
+    local dap_bin_symlink = utils.join_path(fvm_root, '.fvm', 'flutter_sdk', 'bin', dap_command)
     return vim.loop.fs_realpath(dap_bin_symlink) or dap_command
   end
 
@@ -129,14 +129,14 @@ local function construct_test_argument(position, strategy)
 end
 
 ---@return table?
-local function get_strategy_config(strategy, path, script_args)
+local function get_strategy_config(strategy, path, script_args, project_root)
   local config = {
     dap = function()
       local status_ok, dap = pcall(require, 'dap')
       if not status_ok then
         return
       end
-      local dap_command = resolve_dap_command()
+      local dap_command = resolve_dap_command(project_root)
       dap.adapters.dart_test = {
         type = 'executable',
         command = dap_command,
@@ -195,6 +195,7 @@ function adapter.build_spec(args)
     end
   end
 
+  local project_root = vim.fs.root(position.path, 'pubspec.yaml')
   local test_argument = construct_test_argument(position, args.strategy)
   local test_target = utils.position_target(position)
 
@@ -220,7 +221,8 @@ function adapter.build_spec(args)
   vim.list_extend(command_parts, extra_args)
 
   local strategy_target = args.strategy == 'dap' and test_target or position.path
-  local strategy_config = get_strategy_config(args.strategy, strategy_target, test_argument)
+  local strategy_config =
+    get_strategy_config(args.strategy, strategy_target, test_argument, project_root)
   local full_command = table.concat(vim.iter(command_parts):flatten():totable(), ' ')
 
   return {
@@ -229,6 +231,7 @@ function adapter.build_spec(args)
       results_path = results_path,
       file = position.path,
     },
+    cwd = project_root,
     strategy = strategy_config,
     stream = function(data)
       return function()
