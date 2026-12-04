@@ -281,7 +281,6 @@ end)
 test('adapter respects use_lsp and avoids duplicate wrapping', function()
   reset_modules({
     'neotest.async',
-    'plenary.path',
     'neotest.lib',
     'neotest-dart.utils',
     'neotest-dart.parser',
@@ -312,9 +311,6 @@ test('adapter respects use_lsp and avoids duplicate wrapping', function()
         end,
       },
     }
-  end
-  package.preload['plenary.path'] = function()
-    return { path = { sep = '/' } }
   end
   package.preload['neotest.lib'] = function()
     return {
@@ -446,7 +442,6 @@ end)
 test('adapter uses positional path when running individual tests', function()
   reset_modules({
     'neotest.async',
-    'plenary.path',
     'neotest.lib',
     'neotest-dart.utils',
     'neotest-dart.parser',
@@ -462,9 +457,6 @@ test('adapter uses positional path when running individual tests', function()
         end,
       },
     }
-  end
-  package.preload['plenary.path'] = function()
-    return { path = { sep = '/' } }
   end
   package.preload['neotest.lib'] = function()
     return {
@@ -562,7 +554,6 @@ end)
 test('adapter uses positional program for dart debug adapter', function()
   reset_modules({
     'neotest.async',
-    'plenary.path',
     'neotest.lib',
     'neotest-dart.utils',
     'neotest-dart.parser',
@@ -580,9 +571,6 @@ test('adapter uses positional program for dart debug adapter', function()
         end,
       },
     }
-  end
-  package.preload['plenary.path'] = function()
-    return { path = { sep = '/' } }
   end
   package.preload['neotest.lib'] = function()
     return {
@@ -695,7 +683,6 @@ end)
 test('adapter uses positional program for flutter debug adapter', function()
   reset_modules({
     'neotest.async',
-    'plenary.path',
     'neotest.lib',
     'neotest-dart.utils',
     'neotest-dart.parser',
@@ -713,9 +700,6 @@ test('adapter uses positional program for flutter debug adapter', function()
         end,
       },
     }
-  end
-  package.preload['plenary.path'] = function()
-    return { path = { sep = '/' } }
   end
   package.preload['neotest.lib'] = function()
     return {
@@ -828,7 +812,6 @@ end)
 test('adapter runs tests from the package root in a monorepo', function()
   reset_modules({
     'neotest.async',
-    'plenary.path',
     'neotest.lib',
     'neotest-dart.utils',
     'neotest-dart.parser',
@@ -857,9 +840,6 @@ test('adapter runs tests from the package root in a monorepo', function()
         end,
       },
     }
-  end
-  package.preload['plenary.path'] = function()
-    return { path = { sep = '/' } }
   end
   package.preload['neotest.lib'] = function()
     return {
