@@ -176,23 +176,18 @@ function adapter.build_spec(args)
   local command_parts = {}
 
   if position.type == 'dir' then
-    if string.sub(position.path, -#'/test') == '/test' then
-      command_parts = {
-        command,
-        'test',
-        position.path,
-        '--reporter',
-        'json',
-      }
-    else
-      command_parts = {
-        command,
-        'test',
-        string.format('%s/%s', position.path, 'test'),
-        '--reporter',
-        'json',
-      }
+    local path = position.path
+    if path == adapter.root(path) then
+      path = string.format('%s/test', position.path)
     end
+
+    command_parts = {
+      command,
+      'test',
+      path,
+      '--reporter',
+      'json',
+    }
   end
 
   local project_root = vim.fs.root(position.path, 'pubspec.yaml')
