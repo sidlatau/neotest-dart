@@ -4,6 +4,8 @@ This plugin provides a [Dart](https://dart.dev/) and [Flutter](https://flutter.d
 
 ## Installation
 
+Tests are discovered with Treesitter, so the `dart` parser is required (`:TSInstall dart`), also with `use_lsp = true`.
+
 Using packer:
 
 ```lua
